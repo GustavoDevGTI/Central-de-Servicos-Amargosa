@@ -1,6 +1,10 @@
-import { tutorialSectionId } from "./service-tutorial";
+import { vacationTutorials } from "./service-tutorial";
 
 type MunicipalManual = { label: string; description: string; href: string; iconSrc: string; cardFragment?: string };
+
+export function municipalManualHref(manual: MunicipalManual) {
+  return manual.href + (manual.cardFragment ?? "");
+}
 
 export const municipalManuals: readonly MunicipalManual[] = [
   {
@@ -20,6 +24,13 @@ export const municipalManuals: readonly MunicipalManual[] = [
     description: "Consulte as orientações para marcar ou alterar suas férias.",
     href: "/servicos/ferias-marcacao-e-alteracao",
     iconSrc: "/municipal-manuals/sim.png",
-    cardFragment: `#${tutorialSectionId}`,
+    cardFragment: `#${vacationTutorials.tutorialVideo.sectionId}`,
+  },
+  {
+    label: "Solicitação de férias parceladas",
+    description: "Veja como solicitar férias parceladas no SIM.",
+    href: "/servicos/ferias-marcacao-e-alteracao",
+    iconSrc: "/municipal-manuals/sim.png",
+    cardFragment: `#${vacationTutorials.tutorialParceladasVideo.sectionId}`,
   },
 ];

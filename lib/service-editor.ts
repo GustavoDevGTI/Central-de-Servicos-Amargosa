@@ -13,7 +13,7 @@ import { serviceWhereWhenParts } from "../app/workbook-where-when";
 import { audienceSelection } from "../app/service-audiences";
 import { attendanceFieldKeys } from "../app/service-attendance";
 import { collectionScheduleLimit, hasCollectionSchedule, readCollectionSchedule, collectionScheduleDifferences } from "../app/collection-schedule-data";
-import { hasVacationTutorial, isUploadedTutorialVideo, originalTutorialVideo, tutorialVideoLabel } from "../app/service-tutorial";
+import { hasVacationTutorial, isTutorialVideoField, isUploadedTutorialVideo, tutorialVideoLabel, vacationTutorials } from "../app/service-tutorial";
 
 export class ServiceEditorError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
@@ -38,7 +38,7 @@ export function validateServicePatch(input: unknown): Partial<ServiceEditValues>
     if (key === "collectionSchedule" && value) {
       try { readCollectionSchedule(value); } catch (reason) { throw new ServiceEditorError(reason instanceof Error ? reason.message : "Cronograma inválido."); }
     }
-    if (key === "tutorialVideo" && value && value !== originalTutorialVideo && !isUploadedTutorialVideo(value)) throw new ServiceEditorError("Selecione um arquivo de vídeo para o tutorial.");
+    if (isTutorialVideoField(key) && value && value !== vacationTutorials[key].defaultVideo && !isUploadedTutorialVideo(value)) throw new ServiceEditorError("Selecione um arquivo de vídeo para o tutorial.");
     if (key === "title" && value && !value.trim()) throw new ServiceEditorError("Informe o nome do serviço.");
     if (key === "audience" && !audienceSelection(value).valid) throw new ServiceEditorError("Selecione apenas os públicos disponíveis na Central, sem repetições.");
     const field = serviceEditFields.find((item) => item.key === key)!;
@@ -59,7 +59,7 @@ function reportFor(changes: CatalogChange[]): CatalogReport {
   return { created: count("created"), updated: count("updated"), deactivated: count("deactivated"), reactivated: count("reactivated"), columnsAdded: [], blockers: [], changes };
 }
 function fieldChanges(key: ServiceEditField, before: string, after: string) {
-  if (key === "tutorialVideo") return [{ column: serviceFieldReportLabel(key), before: tutorialVideoLabel(before), after: tutorialVideoLabel(after) }];
+  if (isTutorialVideoField(key)) return [{ column: serviceFieldReportLabel(key), before: tutorialVideoLabel(before), after: tutorialVideoLabel(after) }];
   return key === "collectionSchedule" ? collectionScheduleDifferences(before, after) : [{ column: serviceFieldReportLabel(key), before, after }];
 }
 
@@ -127,7 +127,7 @@ export function editService(snapshot: CatalogSnapshot, serviceId: string, input:
   next.services = current.map((service) => {
     const sameRecord = selectedRow !== undefined ? serviceRecordSourceRow(service) === selectedRow : service.id === serviceId;
     if (!sameRecord) return service;
-    const pageFields = changed.filter((key) => key !== "tutorialVideo" || hasVacationTutorial(service));
+    const pageFields = changed.filter((key) => !isTutorialVideoField(key) || hasVacationTutorial(service));
     if (!pageFields.length) return service;
     affectedIds.push(service.id);
     const base = servicePageCopy(service);
@@ -180,7 +180,7 @@ export function compareServiceContent(previous: CatalogSnapshot, next: CatalogSn
     if (sourceRow) seenRows.add(sourceRow);
     if (seenSource && !hasVacationTutorial(service)) continue;
     const oldFields = serviceEditValues(old), fields = serviceEditValues(service);
-    for (const field of serviceEditFields) if ((!seenSource || field.key === "tutorialVideo") && oldFields[field.key] !== fields[field.key]) for (const change of fieldChanges(field.key, oldFields[field.key], fields[field.key])) changes.push({ serviceId: service.id, serviceTitle: service.title, kind: field.key === "status" && fields.status === "Inativo" ? "deactivated" : field.key === "status" && oldFields.status === "Inativo" ? "reactivated" : "updated", ...change, sourceRow });
+    for (const field of serviceEditFields) if ((!seenSource || isTutorialVideoField(field.key)) && oldFields[field.key] !== fields[field.key]) for (const change of fieldChanges(field.key, oldFields[field.key], fields[field.key])) changes.push({ serviceId: service.id, serviceTitle: service.title, kind: field.key === "status" && fields.status === "Inativo" ? "deactivated" : field.key === "status" && oldFields.status === "Inativo" ? "reactivated" : "updated", ...change, sourceRow });
   }
   return reportFor(changes);
 }
@@ -202,7 +202,7 @@ export function restoreServiceContent(current: CatalogSnapshot, target: CatalogS
       result = editService(result, service.id, { status: "Inativo" }).snapshot;
     } else {
       const before = serviceEditValues(service), after = serviceEditValues(wanted);
-      const patch = Object.fromEntries(serviceEditFields.filter((f) => (!seenSource || f.key === "tutorialVideo") && canEditServiceField(service, f) && before[f.key] !== after[f.key]).map((f) => [f.key, after[f.key]]));
+      const patch = Object.fromEntries(serviceEditFields.filter((f) => (!seenSource || isTutorialVideoField(f.key)) && canEditServiceField(service, f) && before[f.key] !== after[f.key]).map((f) => [f.key, after[f.key]]));
       result = editService(result, service.id, patch).snapshot;
       // Restore the original fallback presentation when an extra information
       // field had no editorial override in the chosen historical version.
@@ -212,7 +212,7 @@ export function restoreServiceContent(current: CatalogSnapshot, target: CatalogS
         const original = targetById.get(entry.id);
         const fields = { ...entry.directEdit.fields };
         for (const field of serviceEditFields) {
-          if (seenSource && field.key !== "tutorialVideo") continue;
+          if (seenSource && !isTutorialVideoField(field.key)) continue;
           if (!("column" in field) && !["status", "additional", "attendanceModes", "attendanceUnit", "attendancePhone", "attendanceWhatsapp", "attendanceEmail", "responsibleAddress", "responsibleHours"].includes(field.key) && original?.directEdit?.fields[field.key] === undefined) delete fields[field.key];
         }
         if (!seenSource && !entry.workbookCells && original && original.directEdit?.fields.platform === undefined) {

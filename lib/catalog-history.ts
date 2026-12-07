@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import { vacationServiceId } from "../app/service-tutorial";
+import { tutorialVideoFields, vacationServiceId } from "../app/service-tutorial";
 
 export const CATALOG_HISTORY_LIMIT = 20;
 
@@ -23,8 +23,11 @@ export async function pruneCatalogHistory(db: PoolClient) {
 export async function pruneTutorialVideos(db: PoolClient) {
   await db.query(`DELETE FROM catalog_tutorial_videos v
     WHERE v.created_at < now() - interval '1 day'
-      AND NOT EXISTS (SELECT 1 FROM catalog_publications p WHERE p.snapshot->'services' @>
-        jsonb_build_array(jsonb_build_object('id', $1::text, 'directEdit', jsonb_build_object('fields', jsonb_build_object('tutorialVideo', v.id::text)))))
-      AND NOT EXISTS (SELECT 1 FROM catalog_drafts d WHERE d.snapshot->'services' @>
-        jsonb_build_array(jsonb_build_object('id', $1::text, 'directEdit', jsonb_build_object('fields', jsonb_build_object('tutorialVideo', v.id::text)))))`, [vacationServiceId]);
+      AND NOT EXISTS (
+        SELECT 1 FROM (SELECT snapshot FROM catalog_publications UNION ALL SELECT snapshot FROM catalog_drafts) history
+        CROSS JOIN unnest($2::text[]) AS field(key)
+        WHERE history.snapshot->'services' @> jsonb_build_array(jsonb_build_object(
+          'id', $1::text, 'directEdit', jsonb_build_object('fields', jsonb_build_object(field.key, v.id::text))
+        ))
+      )`, [vacationServiceId, tutorialVideoFields]);
 }

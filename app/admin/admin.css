@@ -202,7 +202,9 @@
 
 /* Optional editor arrangement; switching to the previous format removes this scope. */
 .admin-editor-layout-switch{justify-content:flex-end;position:sticky;top:0;z-index:3;background:#f5f8f5;padding:.4rem 0}.admin-editor-workspace{scroll-margin-top:4rem}.admin-preview-pages-single{grid-template-columns:minmax(0,1fr)}
-.admin-tutorial-video p{margin:.9rem 0 .5rem}
+.admin-tutorial-video{min-inline-size:0;border:0;margin:1rem 0 0;padding:0}
+.admin-tutorial-video legend{font-weight:700;padding:0}
+.admin-tutorial-video p{margin:.45rem 0 .5rem}
 .admin-tutorial-drop{display:grid;gap:.5rem;padding:1rem;border:1px dashed #78998a;border-radius:4px;background:#f5f8f5}
 .admin-tutorial-drop.is-dragging,.admin-tutorial-drop:focus-within{background:#e8f3ed;border-color:#127554}
 .admin-editor-group .admin-tutorial-drop label{margin:0;font-weight:700}

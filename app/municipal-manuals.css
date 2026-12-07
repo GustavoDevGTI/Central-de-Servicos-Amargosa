@@ -150,6 +150,16 @@
 .transfer-manual-page .manual-sei-layout { margin-top: 28px; }
 .transfer-manual-page .transfer-manual-source { display: inline-block; margin-top: 16px; color: var(--green); text-decoration: underline; text-underline-offset: .18em; }
 
+@media (min-width: 761px) {
+  .service-tutorials {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .service-tutorials > section:only-child { grid-column: 1 / -1; }
+}
+
 .service-tutorial-video {
   display: block;
   width: auto;

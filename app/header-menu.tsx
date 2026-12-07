@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { municipalManuals } from "./municipal-manuals";
+import { municipalManualHref, municipalManuals } from "./municipal-manuals";
 
 const menuItems = [
   { label: "Página inicial", href: "/" },
@@ -96,7 +96,7 @@ export default function HeaderMenu() {
                 </svg>
               </summary>
               <ul className="header-manuals-list" role="list">
-                {[...municipalManuals, { href: item.href, label: "Ver todos os manuais" }].map((manual) => (
+                {[...municipalManuals.map((manual) => ({ label: manual.label, href: municipalManualHref(manual) })), { href: item.href, label: "Ver todos os manuais" }].map((manual) => (
                   <li key={manual.href}>
                     <a href={manual.href} onClick={() => setOpen(false)}>
                       <span>{manual.label}</span>

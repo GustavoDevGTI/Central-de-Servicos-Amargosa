@@ -1,4 +1,5 @@
 import { serviceEditFields, serviceEditGroups, sameAttendanceUnit, type ServiceEditField } from "../service-edit-fields";
+import { tutorialVideoFields } from "../service-tutorial";
 
 export type ServiceFieldOrder = "central" | "bagov";
 export type EditorFieldBlock = { key: string; legend?: string; fields: ServiceEditField[]; hidden?: boolean };
@@ -25,11 +26,11 @@ export function editorFieldGroups(order: ServiceFieldOrder, { mainLegislation = 
       ...([1, 2] as const).map((stage) => stageBlock(stage, serviceEditFields.filter((field) => field.group === group && "stage" in field && field.stage.startsWith(`Etapa ${stage} `)).map((field) => field.key))).filter((block) => block.fields.length),
       ...(serviceEditFields.some((field) => field.group === group && field.key === "additional") ? [{ key: "additional", fields: ["additional"] as ServiceEditField[] }] : []),
     ].filter((block) => block.fields.length),
-  })).flatMap((group, index) => tutorial && index === 0 ? [group, { key: "tutorial", label: "Tutorial", blocks: [fieldBlock(["tutorialVideo"])] }] : [group]);
+  })).flatMap((group, index) => tutorial && index === 0 ? [group, { key: "tutorial", label: "Tutoriais", blocks: [fieldBlock(tutorialVideoFields)] }] : [group]);
 
   const groups: EditorFieldGroup[] = [
     { key: "central-main", label: "Informações principais", blocks: [fieldBlock(["title", "audience", "summary", "accessUrl", "seiLink", "eligibility"])] },
-    ...(tutorial ? [{ key: "tutorial", label: "Tutorial", blocks: [fieldBlock(["tutorialVideo"])] }] : []),
+    ...(tutorial ? [{ key: "tutorial", label: "Tutoriais", blocks: [fieldBlock(tutorialVideoFields)] }] : []),
     { key: "central-stages", label: "Documentos e etapas", blocks: [stageBlock(1, ["requiredDocuments", "steps"]), stageBlock(2, ["stage2Description", "stage2Documents"])] },
     { key: "central-time-cost", label: "Prazos e custos", blocks: [fieldBlock(["cost", "duration"])] },
     { key: "central-channels", label: "Canais de acesso, contato e acompanhamento", blocks: channelBlocks },

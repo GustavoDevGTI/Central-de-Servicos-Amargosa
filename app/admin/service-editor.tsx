@@ -13,7 +13,7 @@ import type { TopicList } from "../service-topics";
 import { ServicePreviewSession } from "./service-preview-session";
 import { CollectionScheduleEditor } from "./collection-schedule-editor";
 import { TutorialVideoEditor } from "./tutorial-video-editor";
-import { tutorialVideoLimit } from "../service-tutorial";
+import { isTutorialVideoField, tutorialVideoLimit, type TutorialVideoField } from "../service-tutorial";
 
 type Loaded = { version: number | null; service: { id: string; slug: string; title: string; sourceRow?: number; specialEditor?: "collection" | "tutorial"; creationKey?: string; fields: ServiceEditValues } };
 type Comparison = { draftId?: string; identical?: boolean; report: CatalogReport; affectedIds?: string[] };
@@ -40,7 +40,7 @@ export function ServiceEditor({ onSaved, onDirtyChange }: { onSaved: () => Promi
   }));
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploadingTutorial, setUploadingTutorial] = useState(false);
+  const [uploadingTutorial, setUploadingTutorial] = useState<TutorialVideoField | null>(null);
   const saveInFlight = useRef(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -177,7 +177,7 @@ export function ServiceEditor({ onSaved, onDirtyChange }: { onSaved: () => Promi
     finally { saveInFlight.current = false; setBusy(false); }
   }
   function change(key: ServiceEditField, value: string) { if (saveInFlight.current) return; setFields((old) => old && ({ ...old, [key]: value })); setError(""); setMessage(""); }
-  async function uploadTutorial(files: FileList) {
+  async function uploadTutorial(field: TutorialVideoField, files: FileList) {
     if (busy || saveInFlight.current || loaded?.service.specialEditor !== "tutorial") return;
     const file = files[0];
     if (files.length !== 1 || !file.size || file.size > tutorialVideoLimit) {
@@ -185,16 +185,16 @@ export function ServiceEditor({ onSaved, onDirtyChange }: { onSaved: () => Promi
       return;
     }
     saveInFlight.current = true;
-    setBusy(true); setUploadingTutorial(true); setError(""); setMessage("");
+    setBusy(true); setUploadingTutorial(field); setError(""); setMessage("");
     try {
       const response = await fetch("/api/admin/tutorial-video", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file });
       if (response.status === 413) throw new Error("O vídeo excede o limite de envio do servidor.");
       const { id } = await json<{ id: string }>(response);
-      setFields((old) => old && ({ ...old, tutorialVideo: id }));
+      setFields((old) => old && ({ ...old, [field]: id }));
     } catch (reason) {
       setError(reason instanceof Error && !(reason instanceof SyntaxError) ? reason.message : "Não foi possível enviar o vídeo.");
     } finally {
-      saveInFlight.current = false; setBusy(false); setUploadingTutorial(false);
+      saveInFlight.current = false; setBusy(false); setUploadingTutorial(null);
     }
   }
   async function save() {
@@ -231,7 +231,8 @@ export function ServiceEditor({ onSaved, onDirtyChange }: { onSaved: () => Promi
     const id = `edit-${field.key}`;
     const name = "stage" in field ? `${field.stage} · ${field.label}` : field.label;
     if (field.key === "collectionSchedule") return <CollectionScheduleEditor key={`${editorRevision}:${field.key}`} value={fields.collectionSchedule} onChange={(value) => change("collectionSchedule", value)} />;
-    if (field.key === "tutorialVideo") return <TutorialVideoEditor key={`${editorRevision}:${field.key}`} value={fields.tutorialVideo} disabled={busy} uploading={uploadingTutorial} onUpload={(files) => void uploadTutorial(files)} onRemove={() => change("tutorialVideo", "")} />;
+    const key = field.key;
+    if (isTutorialVideoField(key)) return <TutorialVideoEditor key={`${editorRevision}:${key}`} id={id} title={field.label} value={fields[key]} disabled={busy} uploading={uploadingTutorial === key} onUpload={(files) => void uploadTutorial(key, files)} onRemove={() => change(key, "")} />;
     if (field.key === "audience") return <AudienceSelector key={field.key} value={fields.audience} onChange={(value) => change("audience", value)} />;
     if ("list" in field) return <TopicEditor key={`${editorRevision}:${field.key}`} id={id} label={field.label} name={name} value={fields[field.key]} mode={field.list} model={topicModels[field.key]} onModelChange={(model) => setTopicModels((old) => ({ ...old, [field.key]: model }))} onChange={(value) => change(field.key, value)} />;
     if ("multiple" in field) return <fieldset className="admin-editor-modalities" key={field.key}><legend>{field.label}</legend>{field.multiple.map((option) => <label key={option}><input type="checkbox" checked={fields[field.key].split("\n").includes(option)} onChange={(event) => { const selected = new Set(fields[field.key].split("\n").filter(Boolean)); if (event.target.checked) selected.add(option); else selected.delete(option); change(field.key, field.multiple.filter((value) => selected.has(value)).join("\n")); }} />{option}</label>)}</fieldset>;

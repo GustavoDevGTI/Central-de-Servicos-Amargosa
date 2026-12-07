@@ -1,7 +1,7 @@
-import { tutorialVideoLimit, vacationServiceId } from "../app/service-tutorial";
+import { tutorialVideoFields, tutorialVideoLimit, vacationServiceId } from "../app/service-tutorial";
 
-export function tutorialVideoReference(id: string) {
-  return JSON.stringify([{ id: vacationServiceId, directEdit: { fields: { tutorialVideo: id } } }]);
+export function tutorialVideoReferences(id: string) {
+  return tutorialVideoFields.map((field) => JSON.stringify([{ id: vacationServiceId, directEdit: { fields: { [field]: id } } }]));
 }
 
 export async function readTutorialVideo(request: Request) {

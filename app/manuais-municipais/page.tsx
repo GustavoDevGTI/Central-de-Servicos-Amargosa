@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PortalHeader } from "../internal-portal";
-import { municipalManuals } from "../municipal-manuals";
+import { municipalManualHref, municipalManuals } from "../municipal-manuals";
 import PortalFooter from "../portal-footer";
 
 export const metadata: Metadata = {
@@ -25,8 +25,8 @@ export default function MunicipalManualsPage() {
         </header>
         <ul className="municipal-manuals-list">
           {municipalManuals.map((manual) => (
-            <li key={manual.href}>
-              <a href={manual.href + (manual.cardFragment ?? "")} className="municipal-manual-card">
+            <li key={municipalManualHref(manual)}>
+              <a href={municipalManualHref(manual)} className="municipal-manual-card">
                 <span className="municipal-manual-icon" aria-hidden="true">
                   {/* eslint-disable-next-line @next/next/no-img-element -- Ícone local com dimensões definidas. */}
                   <img src={manual.iconSrc} width={48} height={48} alt="" />

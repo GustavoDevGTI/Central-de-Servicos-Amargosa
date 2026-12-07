@@ -8,7 +8,7 @@ import { hasCollectionSchedule } from "../app/collection-schedule-data";
 import type { PoolClient } from "pg";
 import type { Service } from "../app/service-catalog";
 import { sameAttendanceUnit, serviceEditFields } from "../app/service-edit-fields";
-import { hasVacationTutorial, isUploadedTutorialVideo } from "../app/service-tutorial";
+import { hasVacationTutorial, isUploadedTutorialVideo, tutorialVideoFields } from "../app/service-tutorial";
 import { checkTutorialUpload } from "./tutorial-video-db";
 
 async function creationKeyForService(service: Service, userId: string, db: Pick<PoolClient, "query"> = catalogPool()): Promise<string | undefined> {
@@ -106,11 +106,13 @@ export async function draftServiceEdit(body: unknown, userId: string) {
   const hash = createHash("sha256").update(bytes).digest("hex");
   const service = result.snapshot.services.find((s) => s.id === data.serviceId)!;
   const insertDraft = (db: Pick<PoolClient, "query">) => db.query(`INSERT INTO catalog_drafts (id, base_publication_id, source_sha256, source_file, source_filename, snapshot, report, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [draftId, current.version, hash, bytes, `Edição direta · ${service.directEdit?.fields.title ?? service.title}`, bytes.toString("utf8"), JSON.stringify(result.report), userId]);
-  const video = service.directEdit?.fields.tutorialVideo;
-  if (hasVacationTutorial(service) && isUploadedTutorialVideo(video)) {
+  const uploads = hasVacationTutorial(service)
+    ? new Set(tutorialVideoFields.map((field) => service.directEdit?.fields[field]).filter(isUploadedTutorialVideo))
+    : new Set<string>();
+  if (uploads.size) {
     await withCatalogTransaction(async (db) => {
       await db.query("SELECT pg_advisory_xact_lock(41730521)");
-      await checkTutorialUpload(db, video, userId);
+      for (const video of uploads) await checkTutorialUpload(db, video, userId);
       await insertDraft(db);
     });
   } else await insertDraft(catalogPool());

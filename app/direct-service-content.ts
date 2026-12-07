@@ -60,7 +60,8 @@ export function serviceEditValues(original: Service): ServiceEditValues {
     procedures: "", filledBy: "", updatedDate: service.updatedAt || "", responsibleContact: "", simpNotes: "",
     collectionIntroduction: hasCollectionSchedule(service) ? (cells ? intro || "" : collectionIntroduction) : "",
     collectionSchedule: hasCollectionSchedule(service) ? JSON.stringify(collectionScheduleForService(service)) : "",
-    tutorialVideo: tutorialVideoForService(service),
+    tutorialVideo: tutorialVideoForService(service, "tutorialVideo"),
+    tutorialParceladasVideo: tutorialVideoForService(service, "tutorialParceladasVideo"),
   };
   for (const field of serviceEditFields) {
     if (fields?.[field.key] !== undefined) base[field.key] = fields[field.key]!;
